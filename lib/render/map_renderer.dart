@@ -14,6 +14,42 @@ const paperColor = Color(0xFFECE7DA);
 /// Smallest cell, in pixels, on which a cell number is still readable.
 const minNumberCell = 28;
 
+/// Laid out cell numbers, kept so that panning does not lay them out again.
+class CellLabels {
+  double _cell = 0;
+  int _columns = 0;
+  final _painters = <int, TextPainter>{};
+
+  TextPainter _at(int x, int y, int columns, double cell) {
+    // Another zoom or width, or too many kept: start over.
+    if (cell != _cell || columns != _columns || _painters.length > 4000) {
+      dispose();
+      _cell = cell;
+      _columns = columns;
+    }
+    return _painters[y * columns + x] ??= _label(x, y, cell);
+  }
+
+  void dispose() {
+    for (final painter in _painters.values) {
+      painter.dispose();
+    }
+    _painters.clear();
+  }
+}
+
+TextPainter _label(int x, int y, double cell) => TextPainter(
+  text: TextSpan(
+    text: pageLabel(y, x),
+    style: TextStyle(
+      color: const Color(0xFF202020),
+      fontSize: cell * 0.18,
+      height: 1.1,
+    ),
+  ),
+  textDirection: TextDirection.ltr,
+)..layout();
+
 /// Draws the [area] cells of [map]; cell (0, 0) starts at the canvas origin.
 void paintMap(
   Canvas canvas,
@@ -24,6 +60,7 @@ void paintMap(
   bool grid = true,
   bool numbers = false,
   FogView fog = FogView.translucent,
+  CellLabels? labels,
 }) {
   final view = area.clip(map.width, map.height);
   final bounds = Rect.fromLTWH(
@@ -125,21 +162,11 @@ void paintMap(
     final back = Paint()..color = const Color(0xB3FFFFFF);
     for (var y = view.top; y < view.bottom; y++) {
       for (var x = view.left; x < view.right; x++) {
-        final text = TextPainter(
-          text: TextSpan(
-            text: pageLabel(y, x),
-            style: TextStyle(
-              color: const Color(0xFF202020),
-              fontSize: cell * 0.18,
-              height: 1.1,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        final text = labels?._at(x, y, map.width, cell) ?? _label(x, y, cell);
         final at = Offset(x * cell + 1, y * cell + 1);
         canvas.drawRect(at & text.size, back);
         text.paint(canvas, at);
-        text.dispose();
+        if (labels == null) text.dispose();
       }
     }
   }

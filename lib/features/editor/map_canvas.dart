@@ -31,6 +31,14 @@ class _MapCanvasState extends State<MapCanvas> {
   /// Set once a gesture became a two-finger move, until all fingers lift.
   bool _moving = false;
 
+  final _labels = CellLabels();
+
+  @override
+  void dispose() {
+    _labels.dispose();
+    super.dispose();
+  }
+
   GridPoint _point(Offset position) {
     final local = (position - _origin) / _cell;
     return GridPoint(local.dx.floor(), local.dy.floor());
@@ -138,6 +146,7 @@ class _MapCanvasState extends State<MapCanvas> {
                       _cell,
                       _origin,
                       Theme.of(context).colorScheme.primary,
+                      _labels,
                     ),
                   ),
                 ),
@@ -166,6 +175,7 @@ class _MapPainter extends CustomPainter {
     this.cell,
     this.origin,
     this.accent,
+    this.labels,
   ) : map = controller.map,
       selection = controller.selection,
       grid = controller.document.showGrid,
@@ -177,6 +187,7 @@ class _MapPainter extends CustomPainter {
   final double cell;
   final Offset origin;
   final Color accent;
+  final CellLabels labels;
   final TileMap map;
   final GridRect? selection;
   final bool grid;
@@ -208,6 +219,7 @@ class _MapPainter extends CustomPainter {
       ),
       grid: controller.document.showGrid,
       numbers: controller.document.showNumbers,
+      labels: labels,
     );
     final area = controller.selection;
     if (area != null) {
