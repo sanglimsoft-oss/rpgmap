@@ -204,6 +204,8 @@ class EditorController extends ChangeNotifier {
 
   void _setMap(TileMap next) {
     if (identical(next, map)) return;
+    // A marked area may fall outside a map of another size.
+    if (next.width != map.width || next.height != map.height) _marked = null;
     _document = _document.copyWith(map: next, updated: DateTime.now());
     revision++;
     notifyListeners();

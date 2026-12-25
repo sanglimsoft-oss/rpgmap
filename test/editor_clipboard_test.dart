@@ -33,4 +33,32 @@ void main() {
     controller.undo();
     expect(controller.map.layer(MapLayer.floor).nonNulls.length, 1);
   });
+
+  test('a size change drops the marked area, also on undo and redo', () {
+    final controller = EditorController(
+      MapDocument(
+        id: 'a',
+        name: 'Cellar',
+        map: TileMap(10, 10),
+        updated: DateTime(2026),
+      ),
+    );
+    void mark() {
+      controller.tool = EditTool.select;
+      controller.startStroke(const GridPoint(0, 0));
+      controller.moveStroke(const GridPoint(2, 2));
+      controller.endStroke();
+      expect(controller.canCopy, isTrue);
+    }
+
+    mark();
+    controller.replaceMap(TileMap(5, 5));
+    expect(controller.canCopy, isFalse);
+    mark();
+    controller.undo();
+    expect(controller.canCopy, isFalse);
+    mark();
+    controller.redo();
+    expect(controller.canCopy, isFalse);
+  });
 }
