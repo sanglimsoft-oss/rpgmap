@@ -15,6 +15,7 @@ No account, no network access needed, no ads. Maps stay on your device.
 - Three layers: floor, walls and structures, props
 - Brush (1 to 5 cells), eraser, rectangle fill, area fill, eyedropper, rotate
   and flip, undo and redo (50 steps)
+- Select an area, copy it and paste it anywhere on the map
 - Fog layer to cover and reveal areas
 - Built-in dungeon and village tiles, drawn in code (no third-party artwork)
 - Import your own PNG tiles, one per file or cut from a tile sheet
