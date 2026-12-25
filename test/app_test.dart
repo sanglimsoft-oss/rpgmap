@@ -130,7 +130,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.ios_share));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
