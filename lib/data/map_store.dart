@@ -90,8 +90,9 @@ class FileMapStore implements MapStore {
         result.add(
           MapDocument.fromJson(jsonDecode(await entry.readAsString())),
         );
-      } on Exception {
-        // A damaged file is left in place and skipped.
+      } on Object {
+        // A damaged file is left in place and skipped. Errors are caught too:
+        // an out-of-range date throws a RangeError, not an Exception.
       }
     }
     return result..sort((a, b) => b.updated.compareTo(a.updated));
@@ -117,7 +118,9 @@ class FileMapStore implements MapStore {
     try {
       return Tileset.fromJson(jsonDecode(await file.readAsString())).tiles
           .toList();
-    } on FormatException {
+    } on Object {
+      // Kept aside so the next import does not overwrite what is left of it.
+      await file.rename('${file.path}.bad');
       return [];
     }
   }

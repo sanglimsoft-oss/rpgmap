@@ -16,7 +16,9 @@ import 'export_service.dart';
 enum _Format { png, printPdf, fitPdf }
 
 String exportFileName(String name, String extension) {
-  final safe = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_').trim();
+  final cleaned = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_').trim();
+  // Duplicates keep growing the name; file systems stop at 255 bytes.
+  final safe = String.fromCharCodes(cleaned.runes.take(60)).trim();
   return '${safe.isEmpty || safe.startsWith('.') ? 'map' : safe}.$extension';
 }
 
@@ -184,6 +186,13 @@ class _ExportPageState extends State<ExportPage> {
               '${_map.width * pixels} × ${_map.height * pixels} px'
               '${pixels < _cell ? context.tr(' (reduced to fit)', ' (크기 제한으로 줄임)') : ''}',
             ),
+            if (_numbers && pixels < minNumberCell)
+              Text(
+                context.tr(
+                  'Cells are too small for numbers; they will be left out.',
+                  '칸이 작아 칸 번호는 빠집니다.',
+                ),
+              ),
           ] else
             _choices(
               context.tr('Paper', '용지'),

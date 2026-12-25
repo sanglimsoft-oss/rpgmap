@@ -26,9 +26,26 @@ class HomePage extends ConsumerWidget {
       context: context,
       builder: (_) => const NewMapDialog(),
     );
-    if (document == null) return;
-    await ref.read(mapsProvider.notifier).save(document);
+    if (document == null || !context.mounted) return;
+    final maps = ref.read(mapsProvider.notifier);
+    if (!await _store(context, () => maps.save(document))) return;
     if (context.mounted) await _open(context, document);
+  }
+
+  /// Runs a change to the saved maps and reports a failure.
+  Future<bool> _store(
+    BuildContext context,
+    Future<void> Function() change,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.tr('Could not save the change.', '변경을 저장하지 못했습니다.');
+    try {
+      await change();
+      return true;
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      return false;
+    }
   }
 
   Future<void> _action(
@@ -40,13 +57,12 @@ class HomePage extends ConsumerWidget {
     final maps = ref.read(mapsProvider.notifier);
     if (action == 'copy') {
       final suffix = context.tr('copy', '사본');
-      await maps.save(
-        document.copyWith(
-          id: newId(),
-          name: '${document.name} $suffix',
-          updated: DateTime.now(),
-        ),
+      final copy = document.copyWith(
+        id: newId(),
+        name: '${document.name} $suffix',
+        updated: DateTime.now(),
       );
+      await _store(context, () => maps.save(copy));
       return;
     }
     final ok = await showDialog<bool>(
@@ -66,7 +82,9 @@ class HomePage extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) await maps.delete(document.id);
+    if (ok == true && context.mounted) {
+      await _store(context, () => maps.delete(document.id));
+    }
   }
 
   @override

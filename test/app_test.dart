@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +67,31 @@ void main() {
   test('export file names are safe', () {
     expect(exportFileName('a/b:c', 'png'), 'a_b_c.png');
     expect(exportFileName('..', 'pdf'), 'map.pdf');
+  });
+
+  test('maps survive a restart and damaged files are skipped', () async {
+    final root = await Directory.systemTemp.createTemp('rpgmap');
+    addTearDown(() => root.delete(recursive: true));
+    final controller = EditorController(_document());
+    controller.startStroke(const GridPoint(2, 3));
+    controller.endStroke();
+    await FileMapStore(() async => root).saveMap(controller.document);
+
+    File('${root.path}/maps/broken.json').writeAsStringSync('{"id":');
+    File('${root.path}/maps/date.json').writeAsStringSync(
+      '{"id":"d","name":"d","updated":9000000000000000000,"map":{}}',
+    );
+    Directory('${root.path}/custom_tiles').createSync();
+    File('${root.path}/custom_tiles/tiles.json').writeAsBytesSync([0xff, 0]);
+
+    final reopened = FileMapStore(() async => root);
+    final maps = await reopened.loadMaps();
+    expect(maps.single.map.layer(MapLayer.floor).nonNulls, hasLength(1));
+    expect(await reopened.loadTiles(), isEmpty);
+    expect(
+      File('${root.path}/custom_tiles/tiles.json.bad').existsSync(),
+      isTrue,
+    );
   });
 
   testWidgets('create a map, see the guide once, draw and save', (

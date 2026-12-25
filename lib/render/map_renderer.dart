@@ -11,6 +11,9 @@ enum FogView { hidden, translucent, off }
 
 const paperColor = Color(0xFFECE7DA);
 
+/// Smallest cell, in pixels, on which a cell number is still readable.
+const minNumberCell = 28;
+
 /// Draws the [area] cells of [map]; cell (0, 0) starts at the canvas origin.
 void paintMap(
   Canvas canvas,
@@ -118,7 +121,7 @@ void paintMap(
   }
 
   // Labels are skipped when they would be too small to read.
-  if (numbers && cell >= 28) {
+  if (numbers && cell >= minNumberCell) {
     final back = Paint()..color = const Color(0xB3FFFFFF);
     for (var y = view.top; y < view.bottom; y++) {
       for (var x = view.left; x < view.right; x++) {

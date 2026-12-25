@@ -61,6 +61,14 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stops painting with a tile that no longer exists.
+  void forgetTile(String id) {
+    if (_stamp.tile != id) return;
+    _stamp = _stamp.copyWith(tile: 'd.floor.gray');
+    _layer = MapLayer.floor;
+    notifyListeners();
+  }
+
   void rotate() {
     _stamp = _stamp.copyWith(turns: (_stamp.turns + 1) % 4);
     notifyListeners();

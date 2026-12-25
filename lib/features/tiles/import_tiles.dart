@@ -19,6 +19,9 @@ typedef ImportOptions = ({MapLayer layer, bool sheet, int tile, int spacing});
 /// Picks PNG files and adds them, whole or cut into a grid, to "My tiles".
 Future<void> importTiles(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
+  // Taken up front: the editor may be closed while the images are processed.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final store = ref.read(storeProvider);
   final failed = context.tr('Could not import that image.', '이미지를 가져오지 못했습니다.');
   final none = context.tr(
     'No tiles of that size fit in the image.',
@@ -81,8 +84,8 @@ Future<void> importTiles(BuildContext context, WidgetRef ref) async {
       messenger.showSnackBar(SnackBar(content: Text(none)));
       return;
     }
-    await ref.read(storeProvider).addTiles(added);
-    ref.invalidate(libraryProvider);
+    await store.addTiles(added);
+    container.invalidate(libraryProvider);
   } on Exception {
     messenger.showSnackBar(SnackBar(content: Text(failed)));
   } on ArgumentError {

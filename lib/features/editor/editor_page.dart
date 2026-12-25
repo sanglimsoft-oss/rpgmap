@@ -103,8 +103,18 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       ),
     );
     if (ok != true || !mounted) return;
-    await ref.read(storeProvider).deleteTile(id);
-    ref.invalidate(libraryProvider);
+    // The container outlives this page if it is closed while deleting.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.tr('Could not delete the tile.', '타일을 지우지 못했습니다.');
+    try {
+      await ref.read(storeProvider).deleteTile(id);
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      return;
+    }
+    if (mounted) _controller.forgetTile(id);
+    container.invalidate(libraryProvider);
   }
 
   Future<void> _menu(String value, TileLibrary library) async {
@@ -147,7 +157,8 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final library = ref.watch(libraryProvider).value;
+    final loaded = ref.watch(libraryProvider);
+    final library = loaded.value;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) unawaited(_save());
@@ -220,7 +231,19 @@ class _EditorPageState extends ConsumerState<EditorPage> {
               ],
             ),
             body: library == null
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(
+                    child: loaded.hasError
+                        ? FilledButton.tonal(
+                            onPressed: () => ref.invalidate(libraryProvider),
+                            child: Text(
+                              context.tr(
+                                'Could not load tiles. Retry',
+                                '타일을 불러오지 못함. 다시 시도',
+                              ),
+                            ),
+                          )
+                        : const CircularProgressIndicator(),
+                  )
                 : SafeArea(
                     top: false,
                     child: Column(

@@ -168,8 +168,9 @@ class _MapSettingsPageState extends State<MapSettingsPage> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     context.tr(
-                      'Will remove ${loss.tiles} tiles.',
-                      '타일 ${loss.tiles}개가 잘립니다.',
+                      'Will remove ${loss.tiles} tiles and ${loss.fogged} '
+                          'fogged cells.',
+                      '타일 ${loss.tiles}개와 안개 ${loss.fogged}칸이 잘립니다.',
                     ),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
