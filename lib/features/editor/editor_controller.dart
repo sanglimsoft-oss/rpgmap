@@ -3,7 +3,18 @@ import 'package:rpgmap_core/rpgmap_core.dart';
 
 import '../../data/map_document.dart';
 
-enum EditTool { brush, eraser, rect, fill, picker, fogHide, fogReveal, pan }
+enum EditTool {
+  brush,
+  eraser,
+  rect,
+  fill,
+  picker,
+  select,
+  paste,
+  fogHide,
+  fogReveal,
+  pan,
+}
 
 /// Editing state of one open map.
 class EditorController extends ChangeNotifier {
@@ -20,6 +31,9 @@ class EditorController extends ChangeNotifier {
   TileMap? _before;
   final List<GridPoint> _path = [];
 
+  GridRect? _marked;
+  MapClip? _clip;
+
   /// Raised on every change that needs saving.
   int revision = 0;
 
@@ -32,13 +46,29 @@ class EditorController extends ChangeNotifier {
   bool get canUndo => _history.undoCount > 0;
   bool get canRedo => _history.redoCount > 0;
 
-  /// Rectangle being dragged out by the rectangle tool.
-  GridRect? get selection => _tool == EditTool.rect && _path.isNotEmpty
+  /// Rectangle being dragged out, or the area marked for copying.
+  GridRect? get selection =>
+      (_tool == EditTool.rect || _tool == EditTool.select) && _path.isNotEmpty
       ? GridRect.fromCorners(_path.first, _path.last)
+      : _tool == EditTool.select
+      ? _marked
       : null;
 
+  bool get canCopy => _tool == EditTool.select && _marked != null;
+  bool get canPaste => _clip != null;
+
+  /// Copies every layer of the marked area and switches to pasting.
+  void copy() {
+    final area = _marked;
+    if (area == null) return;
+    _clip = MapClip.copy(map, area);
+    tool = EditTool.paste;
+  }
+
   set tool(EditTool value) {
+    if (value == EditTool.paste && _clip == null) return;
     _tool = value;
+    _marked = null;
     notifyListeners();
   }
 
@@ -117,14 +147,14 @@ class EditorController extends ChangeNotifier {
             size: _size,
           ),
         });
-      case EditTool.rect:
+      case EditTool.rect || EditTool.select:
         if (_path.isEmpty && !map.contains(point)) {
           _before = null;
           return;
         }
         _path.add(_clamp(point));
         notifyListeners();
-      case EditTool.fill || EditTool.picker:
+      case EditTool.fill || EditTool.picker || EditTool.paste:
         if (_path.isEmpty) _path.add(point);
       case EditTool.pan:
         break;
@@ -140,6 +170,10 @@ class EditorController extends ChangeNotifier {
       switch (_tool) {
         case EditTool.rect:
           _setMap(fillRect(map, _layer, selection!, _stamp));
+        case EditTool.select:
+          _marked = selection;
+        case EditTool.paste when map.contains(first):
+          _setMap(_clip!.paste(map, first));
         case EditTool.fill when map.contains(first):
           _setMap(floodFill(map, _layer, first, _stamp));
         case EditTool.picker when map.contains(first):

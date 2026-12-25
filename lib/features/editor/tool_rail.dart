@@ -11,6 +11,8 @@ String toolName(BuildContext c, EditTool tool) => switch (tool) {
   EditTool.rect => c.tr('Rectangle fill', '사각 채우기'),
   EditTool.fill => c.tr('Fill area', '영역 채우기'),
   EditTool.picker => c.tr('Eyedropper', '스포이트'),
+  EditTool.select => c.tr('Select area', '영역 선택'),
+  EditTool.paste => c.tr('Paste where tapped', '누른 곳에 붙여넣기'),
   EditTool.fogHide => c.tr('Cover with fog', '안개로 가리기'),
   EditTool.fogReveal => c.tr('Clear fog', '안개 걷기'),
   EditTool.pan => c.tr('Move view', '화면 이동'),
@@ -22,6 +24,8 @@ IconData toolIcon(EditTool tool) => switch (tool) {
   EditTool.rect => Icons.crop_square,
   EditTool.fill => Icons.format_color_fill,
   EditTool.picker => Icons.colorize,
+  EditTool.select => Icons.highlight_alt,
+  EditTool.paste => Icons.content_paste,
   EditTool.fogHide => Icons.cloud,
   EditTool.fogReveal => Icons.cloud_off_outlined,
   EditTool.pan => Icons.pan_tool_outlined,
@@ -79,14 +83,23 @@ class ToolStrip extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final tool in EditTool.values)
-              tile(
-                toolName(context, tool),
-                _shortName(context, tool),
-                () => controller.tool = tool,
-                icon: toolIcon(tool),
-                selected: controller.tool == tool,
-              ),
+            for (final tool in EditTool.values) ...[
+              if (tool != EditTool.paste || controller.canPaste)
+                tile(
+                  toolName(context, tool),
+                  _shortName(context, tool),
+                  () => controller.tool = tool,
+                  icon: toolIcon(tool),
+                  selected: controller.tool == tool,
+                ),
+              if (tool == EditTool.select && controller.canCopy)
+                tile(
+                  context.tr('Copy the selected area', '선택한 영역 복사'),
+                  context.tr('Copy', '복사'),
+                  controller.copy,
+                  icon: Icons.copy,
+                ),
+            ],
             tile(
               context.tr('Brush size', '붓 크기'),
               context.tr('Size', '크기'),
@@ -137,6 +150,8 @@ class ToolStrip extends StatelessWidget {
     EditTool.rect => c.tr('Box', '사각'),
     EditTool.fill => c.tr('Fill', '채우기'),
     EditTool.picker => c.tr('Pick', '스포이트'),
+    EditTool.select => c.tr('Select', '선택'),
+    EditTool.paste => c.tr('Paste', '붙여넣기'),
     EditTool.fogHide => c.tr('Fog', '안개'),
     EditTool.fogReveal => c.tr('Unfog', '걷기'),
     EditTool.pan => c.tr('Move', '이동'),

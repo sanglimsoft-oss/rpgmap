@@ -304,6 +304,8 @@ class _WatchState extends State<_Watch> {
       c.stamp,
       c.canUndo,
       c.canRedo,
+      c.canCopy,
+      c.canPaste,
       c.document.name,
       c.document.showGrid,
       c.document.showNumbers,

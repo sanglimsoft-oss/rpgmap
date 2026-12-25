@@ -29,6 +29,14 @@ Future<void> showGuide(BuildContext context) => showDialog<void>(
         'Tap a cell to reuse its tile.',
         '칸을 눌러 그 타일을 다시 씁니다.',
       ),
+      EditTool.select => context.tr(
+        'Drag over an area, then tap Copy. Fog is not copied.',
+        '영역을 끌어 고른 뒤 복사를 누릅니다. 안개는 복사되지 않습니다.',
+      ),
+      EditTool.paste => context.tr(
+        'Tap where the top left corner of the copy should go.',
+        '복사한 것의 왼쪽 위가 놓일 칸을 누릅니다.',
+      ),
       EditTool.fogHide => context.tr(
         'Covers areas players have not seen.',
         '아직 보이지 않는 곳을 가립니다.',
