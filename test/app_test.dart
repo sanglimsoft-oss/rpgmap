@@ -124,7 +124,7 @@ void main() {
       final store = MemoryMapStore(seenGuide: true, maps: [_document(name)]);
       await _pump(tester, store, locale: locale);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.textContaining(name.substring(0, 6)));
+      await tester.tap(find.textContaining(name.substring(0, 6)).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.tap(find.byIcon(Icons.ios_share));

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:rpgmap_core/rpgmap_core.dart';
 import 'package:share_plus/share_plus.dart';
@@ -159,6 +160,20 @@ class _ExportPageState extends State<ExportPage> {
     final pixels = safeCellPixels(_map, _cell);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Export', '내보내기'))),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.ios_share,
+          tooltip: context.tr('Share', '공유'),
+          onPressed: _busy || tooMany ? null : () => _export(share: true),
+        ),
+        title: context.tr('Share', '공유'),
+        onTap: _busy || tooMany ? null : () => _export(share: true),
+        trailing: IconButton(
+          tooltip: context.tr('Save to device', '기기에 저장'),
+          icon: const Icon(Icons.save_alt),
+          onPressed: _busy || tooMany ? null : () => _export(share: false),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -247,21 +262,7 @@ class _ExportPageState extends State<ExportPage> {
             _fog,
             (v) => _fog = v,
           ),
-          if (_busy)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            FilledButton.icon(
-              icon: const Icon(Icons.ios_share),
-              label: Text(context.tr('Share', '공유')),
-              onPressed: tooMany ? null : () => _export(share: true),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.save_alt),
-              label: Text(context.tr('Save to device', '기기에 저장')),
-              onPressed: tooMany ? null : () => _export(share: false),
-            ),
-          ],
+          if (_busy) const Center(child: CircularProgressIndicator()),
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:rpgmap_core/rpgmap_core.dart';
 
 import '../../core/l10n.dart';
@@ -117,6 +118,13 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     container.invalidate(libraryProvider);
   }
 
+  void _export(TileLibrary library) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          ExportPage(document: _controller.document, library: library),
+    ),
+  );
+
   Future<void> _menu(String value, TileLibrary library) async {
     final map = _controller.map;
     final document = _controller.document;
@@ -163,9 +171,9 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) unawaited(_save());
       },
-      child: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
+      child: _Watch(
+        controller: _controller,
+        builder: (context) {
           final document = _controller.document;
           return Scaffold(
             appBar: AppBar(
@@ -181,20 +189,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                   tooltip: context.tr('Redo', '다시 실행'),
                   icon: const Icon(Icons.redo),
                   onPressed: _controller.canRedo ? _controller.redo : null,
-                ),
-                IconButton(
-                  tooltip: context.tr('Export', '내보내기'),
-                  icon: const Icon(Icons.ios_share),
-                  onPressed: library == null
-                      ? null
-                      : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ExportPage(
-                              document: _controller.document,
-                              library: library,
-                            ),
-                          ),
-                        ),
                 ),
                 PopupMenuButton<String>(
                   onSelected: (value) => _menu(value, library!),
@@ -230,6 +224,16 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                 ),
               ],
             ),
+            bottomNavigationBar: ActionDock(
+              action: ActionDot(
+                icon: Icons.ios_share,
+                tooltip: context.tr('Export', '내보내기'),
+                onPressed: library == null ? null : () => _export(library),
+              ),
+              title: context.tr('Export', '내보내기'),
+              caption: context.tr('Print at 1 cell = 1 inch', '1칸 = 1인치 인쇄'),
+              onTap: library == null ? null : () => _export(library),
+            ),
             body: library == null
                 ? Center(
                     child: loaded.hasError
@@ -246,27 +250,21 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                   )
                 : SafeArea(
                     top: false,
+                    bottom: false,
                     child: Column(
                       children: [
                         Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ToolRail(controller: _controller),
-                              Expanded(
-                                child: MapCanvas(
-                                  // A resize refits the view.
-                                  key: ValueKey((
-                                    _controller.map.width,
-                                    _controller.map.height,
-                                  )),
-                                  controller: _controller,
-                                  library: library,
-                                ),
-                              ),
-                            ],
+                          child: MapCanvas(
+                            // A resize refits the view.
+                            key: ValueKey((
+                              _controller.map.width,
+                              _controller.map.height,
+                            )),
+                            controller: _controller,
+                            library: library,
                           ),
                         ),
+                        ToolStrip(controller: _controller),
                         TilePalette(
                           controller: _controller,
                           library: library,
@@ -281,4 +279,56 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       ),
     );
   }
+}
+
+/// Rebuilds when the header or the tools change, not for every painted cell.
+class _Watch extends StatefulWidget {
+  const _Watch({required this.controller, required this.builder});
+
+  final EditorController controller;
+  final WidgetBuilder builder;
+
+  @override
+  State<_Watch> createState() => _WatchState();
+}
+
+class _WatchState extends State<_Watch> {
+  late var _shown = _read();
+
+  Object _read() {
+    final c = widget.controller;
+    return (
+      c.tool,
+      c.layer,
+      c.size,
+      c.stamp,
+      c.canUndo,
+      c.canRedo,
+      c.document.name,
+      c.document.showGrid,
+      c.document.showNumbers,
+      c.map.width,
+      c.map.height,
+    );
+  }
+
+  void _changed() {
+    final next = _read();
+    if (next != _shown) setState(() => _shown = next);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }

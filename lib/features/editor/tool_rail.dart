@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rpgmap_core/rpgmap_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/l10n.dart';
 import 'editor_controller.dart';
@@ -38,80 +39,106 @@ IconData layerIcon(MapLayer layer) => switch (layer) {
   MapLayer.prop => Icons.chair_outlined,
 };
 
-/// Left column: tools, brush size, orientation and layers.
-class ToolRail extends StatelessWidget {
-  const ToolRail({super.key, required this.controller});
+/// A row of tiles: tools, brush size, orientation and layers.
+class ToolStrip extends StatelessWidget {
+  const ToolStrip({super.key, required this.controller});
 
   final EditorController controller;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    Widget button(
+    Widget tile(
       String tooltip,
-      Widget icon,
-      VoidCallback onPressed, {
+      String label,
+      VoidCallback onTap, {
+      IconData? icon,
+      String? value,
       bool selected = false,
-    }) => IconButton(
-      tooltip: tooltip,
-      isSelected: selected,
-      style: IconButton.styleFrom(
-        backgroundColor: selected ? colors.primaryContainer : null,
-        foregroundColor: selected ? colors.onPrimaryContainer : null,
-      ),
-      icon: icon,
-      onPressed: onPressed,
-    );
-
-    return Material(
-      color: colors.surfaceContainerLow,
+    }) => Padding(
+      padding: const EdgeInsets.only(right: SlGap.s),
       child: SizedBox(
-        width: 52,
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              for (final tool in EditTool.values)
-                button(
-                  toolName(context, tool),
-                  Icon(toolIcon(tool)),
-                  () => controller.tool = tool,
-                  selected: controller.tool == tool,
-                ),
-              const Divider(height: 8),
-              button(
-                context.tr('Brush size', '붓 크기'),
-                Text('${controller.size}×'),
-                () => controller.size = controller.size % 5 + 1,
-              ),
-              button(
-                context.tr('Rotate tile', '타일 회전'),
-                const Icon(Icons.rotate_90_degrees_cw_outlined),
-                controller.rotate,
-              ),
-              button(
-                context.tr('Flip left to right', '좌우 뒤집기'),
-                const Icon(Icons.flip),
-                controller.flipHorizontal,
-                selected: controller.stamp.flipX,
-              ),
-              button(
-                context.tr('Flip top to bottom', '상하 뒤집기'),
-                const RotatedBox(quarterTurns: 1, child: Icon(Icons.flip)),
-                controller.flipVertical,
-                selected: controller.stamp.flipY,
-              ),
-              const Divider(height: 8),
-              for (final layer in MapLayer.values.reversed)
-                button(
-                  layerName(context, layer),
-                  Icon(layerIcon(layer)),
-                  () => controller.layer = layer,
-                  selected: controller.layer == layer,
-                ),
-            ],
+        width: 92,
+        child: Tooltip(
+          message: tooltip,
+          child: SlTile(
+            label: label,
+            icon: icon,
+            value: value,
+            selected: selected,
+            onTap: onTap,
           ),
         ),
       ),
     );
+
+    return SizedBox(
+      height: 44 + MediaQuery.textScalerOf(context).scale(28),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: SlGap.m),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final tool in EditTool.values)
+              tile(
+                toolName(context, tool),
+                _shortName(context, tool),
+                () => controller.tool = tool,
+                icon: toolIcon(tool),
+                selected: controller.tool == tool,
+              ),
+            tile(
+              context.tr('Brush size', '붓 크기'),
+              context.tr('Size', '크기'),
+              () => controller.size = controller.size % 5 + 1,
+              value: '${controller.size}×',
+            ),
+            tile(
+              context.tr('Rotate tile', '타일 회전'),
+              context.tr('Rotate', '회전'),
+              controller.rotate,
+              icon: Icons.rotate_90_degrees_cw_outlined,
+            ),
+            tile(
+              context.tr('Flip left to right', '좌우 뒤집기'),
+              context.tr('Mirror', '좌우'),
+              controller.flipHorizontal,
+              icon: Icons.flip,
+              selected: controller.stamp.flipX,
+            ),
+            tile(
+              context.tr('Flip top to bottom', '상하 뒤집기'),
+              context.tr('Flip', '상하'),
+              controller.flipVertical,
+              icon: Icons.swap_vert,
+              selected: controller.stamp.flipY,
+            ),
+            for (final layer in MapLayer.values.reversed)
+              tile(
+                layerName(context, layer),
+                switch (layer) {
+                  MapLayer.floor => context.tr('Floor', '바닥'),
+                  MapLayer.structure => context.tr('Walls', '벽'),
+                  MapLayer.prop => context.tr('Props', '소품'),
+                },
+                () => controller.layer = layer,
+                icon: layerIcon(layer),
+                selected: controller.layer == layer,
+              ),
+          ],
+        ),
+      ),
+    );
   }
+
+  String _shortName(BuildContext c, EditTool tool) => switch (tool) {
+    EditTool.brush => c.tr('Brush', '붓'),
+    EditTool.eraser => c.tr('Eraser', '지우개'),
+    EditTool.rect => c.tr('Box', '사각'),
+    EditTool.fill => c.tr('Fill', '채우기'),
+    EditTool.picker => c.tr('Pick', '스포이트'),
+    EditTool.fogHide => c.tr('Fog', '안개'),
+    EditTool.fogReveal => c.tr('Unfog', '걷기'),
+    EditTool.pan => c.tr('Move', '이동'),
+  };
 }

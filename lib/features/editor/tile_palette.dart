@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:rpgmap_core/rpgmap_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/l10n.dart';
+import '../../render/map_renderer.dart';
 import '../../tiles/builtin_tiles.dart';
 import '../../tiles/tile_library.dart';
 import 'editor_controller.dart';
@@ -61,7 +63,7 @@ class _TilePaletteState extends State<TilePalette> {
     );
 
     return Material(
-      color: colors.surfaceContainerLow,
+      type: MaterialType.transparency,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,8 +116,8 @@ class _TilePaletteState extends State<TilePalette> {
                         width: 56,
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFECE7DA),
-                          borderRadius: BorderRadius.circular(8),
+                          color: paperColor,
+                          borderRadius: slCorners,
                           border: Border.all(
                             width: selected ? 3 : 1,
                             color: selected

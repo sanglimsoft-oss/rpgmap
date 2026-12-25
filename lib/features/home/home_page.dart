@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:rpgmap_core/rpgmap_core.dart';
 
 import '../../core/app_info.dart';
@@ -92,6 +93,7 @@ class HomePage extends ConsumerWidget {
     final maps = ref.watch(mapsProvider);
     final library = ref.watch(libraryProvider).value;
     final date = MaterialLocalizations.of(context);
+    final latest = maps.value?.firstOrNull;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -108,10 +110,19 @@ class HomePage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('New map', '새 지도')),
-        onPressed: () => _create(context, ref),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.add,
+          tooltip: context.tr('New map', '새 지도'),
+          onPressed: () => _create(context, ref),
+        ),
+        title: latest == null
+            ? context.tr('New map', '새 지도')
+            : context.tr('Continue', '이어 그리기'),
+        caption: latest?.name,
+        onTap: latest == null
+            ? () => _create(context, ref)
+            : () => _open(context, latest),
       ),
       body: maps.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -123,55 +134,111 @@ class HomePage extends ConsumerWidget {
         ),
         data: (documents) => documents.isEmpty
             ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(SlGap.xl),
                   child: Text(
                     context.tr(
                       'Draw dungeon and village maps, then print them at '
-                          '1 cell = 1 inch.\nTap "New map" to start.',
-                      '던전과 마을 지도를 그리고 1칸 = 1인치로 인쇄하세요.\n'
-                          '「새 지도」를 눌러 시작합니다.',
+                          '1 cell = 1 inch.',
+                      '던전과 마을 지도를 그리고 1칸 = 1인치로 인쇄하세요.',
                     ),
                     textAlign: TextAlign.center,
                   ),
                 ),
               )
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
+            : GridView.builder(
+                padding: const EdgeInsets.all(SlGap.m),
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 220,
+                  mainAxisExtent:
+                      124 + MediaQuery.textScalerOf(context).scale(40),
+                  mainAxisSpacing: SlGap.s,
+                  crossAxisSpacing: SlGap.s,
+                ),
                 itemCount: documents.length,
                 itemBuilder: (context, index) {
                   final document = documents[index];
-                  return Card(
-                    child: ListTile(
-                      leading: SizedBox.square(
-                        dimension: 56,
-                        child: library == null
-                            ? const Icon(Icons.map_outlined)
-                            : CustomPaint(
-                                painter: _Thumbnail(document.map, library),
-                              ),
-                      ),
-                      title: Text(
-                        document.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        '${document.map.width} × ${document.map.height} · '
-                        '${date.formatShortDate(document.updated)}',
-                      ),
+                  final theme = Theme.of(context);
+                  return Material(
+                    color: theme.colorScheme.surfaceContainer,
+                    borderRadius: slCorners,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
                       onTap: () => _open(context, document),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (value) =>
-                            _action(context, ref, value, document),
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'copy',
-                            child: Text(context.tr('Duplicate', '복제')),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(SlGap.s),
+                                  child: library == null
+                                      ? const Icon(Icons.map_outlined)
+                                      : CustomPaint(
+                                          painter: _Thumbnail(
+                                            document.map,
+                                            library,
+                                          ),
+                                        ),
+                                ),
+                                Positioned(
+                                  top: SlGap.xs,
+                                  right: SlGap.xs,
+                                  child: Material(
+                                    color: theme.colorScheme.surfaceContainer,
+                                    shape: const CircleBorder(),
+                                    child: PopupMenuButton<String>(
+                                      onSelected: (value) => _action(
+                                        context,
+                                        ref,
+                                        value,
+                                        document,
+                                      ),
+                                      itemBuilder: (context) => [
+                                        PopupMenuItem(
+                                          value: 'copy',
+                                          child: Text(
+                                            context.tr('Duplicate', '복제'),
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text(
+                                            context.tr('Delete', '삭제'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(context.tr('Delete', '삭제')),
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  document.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                Text(
+                                  '${document.map.width} × '
+                                  '${document.map.height} · '
+                                  '${date.formatShortDate(document.updated)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
