@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'geometry.dart';
 import 'json.dart';
 
@@ -155,6 +157,21 @@ final class TileMap {
   /// Whether [point] is covered by fog.
   bool isFogged(GridPoint point) => fog[indexOf(point)];
 
+  /// Like [copyWith], but takes ownership of the given lists instead of copying
+  /// them. The caller must not change them afterwards.
+  TileMap _adopt({Map<MapLayer, List<Cell?>>? layers, List<bool>? fog}) =>
+      TileMap._(
+        width,
+        height,
+        List.unmodifiable([
+          for (final layer in MapLayer.values)
+            layers?[layer] == null
+                ? _layers[layer.index]
+                : UnmodifiableListView<Cell?>(layers![layer]!),
+        ]),
+        fog == null ? this.fog : UnmodifiableListView<bool>(fog),
+      );
+
   /// Returns a copy with whole layers or the fog mask replaced.
   TileMap copyWith({Map<MapLayer, List<Cell?>>? layers, List<bool>? fog}) {
     final area = width * height;
@@ -189,6 +206,11 @@ final class TileMap {
         'fog': _encodeRuns<bool>(fog, (hidden) => hidden ? 1 : 0),
       };
 }
+
+/// Package-internal: [TileMap._adopt] for lists the caller just created.
+TileMap adoptLists(TileMap map,
+        {Map<MapLayer, List<Cell?>>? layers, List<bool>? fog}) =>
+    map._adopt(layers: layers, fog: fog);
 
 List<Object?> _encodeRuns<T>(List<T> values, Object? Function(T) encode) {
   final runs = <Object?>[];

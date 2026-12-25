@@ -46,7 +46,7 @@ TileMap _set(
   for (final point in points) {
     if (map.contains(point)) cells[map.indexOf(point)] = cell;
   }
-  return map.copyWith(layers: {layer: cells});
+  return adoptLists(map, layers: {layer: cells});
 }
 
 Iterable<GridPoint> _inside(TileMap map, GridRect rect) sync* {
@@ -95,7 +95,7 @@ TileMap floodFill(TileMap map, MapLayer layer, GridPoint start, Cell? cell) {
       pending.add(next);
     }
   }
-  return map.copyWith(layers: {layer: cells});
+  return adoptLists(map, layers: {layer: cells});
 }
 
 /// Eyedropper: the topmost tile at [point], or `null` if every layer is empty.
@@ -114,7 +114,7 @@ TileMap paintFog(TileMap map, List<GridPoint> path,
   for (final point in brushCells(path, size)) {
     if (map.contains(point)) fog[map.indexOf(point)] = hidden;
   }
-  return map.copyWith(fog: fog);
+  return adoptLists(map, fog: fog);
 }
 
 /// Hides or reveals every cell in [rect].
@@ -123,7 +123,7 @@ TileMap fillFog(TileMap map, GridRect rect, {required bool hidden}) {
   for (final point in _inside(map, rect)) {
     fog[map.indexOf(point)] = hidden;
   }
-  return map.copyWith(fog: fog);
+  return adoptLists(map, fog: fog);
 }
 
 /// A copied block of tiles. Fog is not copied.
@@ -164,6 +164,6 @@ final class MapClip {
       }
       result[entry.key] = cells;
     }
-    return map.copyWith(layers: result);
+    return adoptLists(map, layers: result);
   }
 }
