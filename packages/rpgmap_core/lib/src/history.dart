@@ -67,7 +67,6 @@ final class History {
     if (limit < 1) {
       throw ArgumentError.value(limit, 'limit', 'must be positive');
     }
-    throw ArgumentError.value(limit, 'limit', 'must be positive');
   }
 
   History._(this.limit, this._done, this._undone);
